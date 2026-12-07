@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zykaa Admin — Founder Control Center</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+  <!-- Login Screen -->
+  <div id="loginView" style="min-height:100vh; display:flex; align-items:center; justify-content:center; padding:16px;">
+    <div class="modal-card" style="max-width:400px;">
+      <div class="brand" style="margin-bottom:18px;">
+        <div class="brand-badge">ZY</div>
+        <div class="brand-text">
+          <h1>Zykaa Admin</h1>
+          <span>Founder Access Only</span>
+        </div>
+      </div>
+      <form onsubmit="handleAdminLogin(event)">
+        <div class="form-group">
+          <label>Admin Email</label>
+          <input type="email" id="adminEmail" required placeholder="founder@Zykaa.in" />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="adminPassword" required placeholder="••••••••" />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%; padding:12px;" id="loginBtn">Sign In</button>
+      </form>
+      <p id="loginError" style="color:var(--danger); font-size:0.85rem; margin-top:10px;"></p>
+    </div>
+  </div>
+
+  <!-- Authenticated Admin Dashboard -->
+  <div id="dashboardView" style="display:none;">
+    <header class="navbar">
+      <div class="nav-inner">
+        <div class="brand">
+          <div class="brand-badge">ZY</div>
+          <div class="brand-text">
+            <h1>Zykaa Admin</h1>
+            <span id="loggedAdminEmail">Verified Founder</span>
+          </div>
+        </div>
+        <div class="nav-actions">
+          <a href="index.html" target="_blank" class="btn btn-outline btn-sm">View Storefront ↗</a>
+          <button class="btn btn-danger btn-sm" onclick="handleLogout()">Logout</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- Business & Unit Economics Stats -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <span>Total Orders</span>
+          <h3 id="statTotalOrders">0</h3>
+        </div>
+        <div class="stat-card">
+          <span>Active / Pending Orders</span>
+          <h3 id="statPendingOrders" style="color:var(--brand);">0</h3>
+        </div>
+        <div class="stat-card">
+          <span>Gross Sales (Delivered/Active)</span>
+          <h3 id="statGrossSales">₹0</h3>
+        </div>
+        <div class="stat-card">
+          <span>Net Contribution Profit</span>
+          <h3 id="statNetProfit" style="color:var(--success);">₹0</h3>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('ordersTab', this)">📦 Live Orders</button>
+        <button class="tab-btn" onclick="switchTab('menuTab', this)">🍔 Menu Items</button>
+        <button class="tab-btn" onclick="switchTab('restaurantsTab', this)">🏪 Restaurants</button>
+        <button class="tab-btn" onclick="switchTab('settingsTab', this)">⚙️ Delivery & Settings</button>
+      </div>
+
+      <!-- TAB 1: ORDERS -->
+      <section id="ordersTab" class="admin-panel active">
+        <div class="section-title">
+          <span>Customer Orders</span>
+          <button class="btn btn-outline btn-sm" onclick="loadAllAdminData()">↻ Refresh Orders</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Order ID</th>
+                <th>Student & Hostel</th>
+                <th>Items</th>
+                <th>Bill & Profit</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="ordersTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 2: MENU ITEMS -->
+      <section id="menuTab" class="admin-panel">
+        <div class="section-title">
+          <span>Manage Food Items</span>
+          <button class="btn btn-primary btn-sm" onclick="openFoodModal()">+ Add New Dish</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Dish</th>
+                <th>Kitchen</th>
+                <th>Category</th>
+                <th>Sell / Cost</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="menuTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 3: RESTAURANTS -->
+      <section id="restaurantsTab" class="admin-panel">
+        <div class="section-title">
+          <span>Partner Restaurants</span>
+          <button class="btn btn-primary btn-sm" onclick="openRestModal()">+ Add Restaurant</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Cuisine</th>
+                <th>Prep Time</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="restTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 4: SETTINGS -->
+      <section id="settingsTab" class="admin-panel">
+        <div class="modal-card" style="max-width:520px; box-shadow:var(--shadow);">
+          <h3 style="margin-bottom:14px;">Delivery Fees & Store Operations</h3>
+          <form onsubmit="saveSettings(event)">
+            <div class="form-group">
+              <label>Normal Delivery Charge (₹)</label>
+              <input type="number" id="setNormalFee" required min="0" />
+            </div>
+            <div class="form-group">
+              <label>Late-Night Delivery Charge (₹)</label>
+              <input type="number" id="setLateFee" required min="0" />
+            </div>
+            <div class="form-group">
+              <label>Active Delivery Mode</label>
+              <select id="setIsLateNight">
+                <option value="false">Normal Mode (₹20 standard)</option>
+                <option value="true">Late-Night Mode (₹30 late-night)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Minimum Order Value (₹)</label>
+              <input type="number" id="setMinOrder" required min="0" />
+            </div>
+            <div class="form-group">
+              <label>Coordinator WhatsApp Number (with 91)</label>
+              <input type="text" id="setWhatsapp" required />
+            </div>
+            <div class="form-group">
+              <label>Store Status</label>
+              <select id="setStoreOpen">
+                <option value="true">OPEN (Accepting Student Orders)</option>
+                <option value="false">CLOSED (Pause Orders)</option>
+              </select>
+            </div>
+            <button type="submit" class="btn btn-primary">Save Settings</button>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Add / Edit Restaurant Modal -->
+  <div class="modal-center" id="restModal" onclick="if(event.target===this) this.classList.remove('open')">
+    <div class="modal-card">
+      <h3 id="restModalTitle" style="margin-bottom:14px;">Add Restaurant</h3>
+      <form onsubmit="saveRestaurant(event)">
+        <input type="hidden" id="editRestId" />
+        <div class="form-group">
+          <label>Restaurant / Dhaba Name *</label>
+          <input type="text" id="restName" required />
+        </div>
+        <div class="form-group">
+          <label>Cuisine Tags *</label>
+          <input type="text" id="restCuisine" required placeholder="e.g. Fried Rice, Parotta, Rolls" />
+        </div>
+        <div class="form-group">
+          <label>Estimated Delivery Time *</label>
+          <input type="text" id="restPrepTime" required value="20-30 mins" />
+        </div>
+        <div class="form-group">
+          <label>Banner Image URL (Optional)</label>
+          <input type="url" id="restImageUrl" placeholder="https://..." />
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select id="restIsOpen">
+            <option value="true">Open</option>
+            <option value="false">Closed</option>
+          </select>
+        </div>
+        <div style="display:flex; gap:10px; justify-content:flex-end;">
+          <button type="button" class="btn btn-outline" onclick="document.getElementById('restModal').classList.remove('open')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Restaurant</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add / Edit Food Item Modal -->
+  <div class="modal-center" id="foodModal" onclick="if(event.target===this) this.classList.remove('open')">
+    <div class="modal-card">
+      <h3 id="foodModalTitle" style="margin-bottom:14px;">Add Food Item</h3>
+      <form onsubmit="saveFoodItem(event)">
+        <input type="hidden" id="editFoodId" />
+        <div class="form-group">
+          <label>Partner Restaurant *</label>
+          <select id="foodRestId" required></select>
+        </div>
+        <div class="form-group">
+          <label>Dish Name *</label>
+          <input type="text" id="foodName" required placeholder="e.g. Chicken Fried Rice" />
+        </div>
+        <div class="form-group">
+          <label>Description</label>
+          <textarea id="foodDesc" rows="2" placeholder="Short appetizing description"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Category *</label>
+          <input type="text" id="foodCategory" required value="Meals & Rice" />
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div class="form-group">
+            <label>Student Selling Price (₹) *</label>
+            <input type="number" id="foodPrice" required min="1" />
+          </div>
+          <div class="form-group">
+            <label>Your Restaurant Cost (₹) *</label>
+            <input type="number" id="foodCostPrice" required min="0" />
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div class="form-group">
+            <label>Type</label>
+            <select id="foodIsVeg">
+              <option value="true">Veg</option>
+              <option value="false">Non-Veg</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Availability</label>
+            <select id="foodIsAvail">
+              <option value="true">Available</option>
+              <option value="false">Out of Stock</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Upload Food Photo (JPG/PNG)</label>
+          <input type="file" id="foodImageFile" accept="image/*" />
+        </div>
+        <div class="form-group">
+          <label>Or Paste Image URL</label>
+          <input type="url" id="foodImageUrl" placeholder="https://..." />
+        </div>
+        <div style="display:flex; gap:10px; justify-content:flex-end;">
+          <button type="button" class="btn btn-outline" onclick="document.getElementById('foodModal').classList.remove('open')">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="saveFoodBtn">Save Dish</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="config.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

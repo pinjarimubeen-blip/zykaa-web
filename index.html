@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zykaa — AVIT Student Food Delivery</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+  <!-- Navbar -->
+  <header class="navbar">
+    <div class="nav-inner">
+      <a href="index.html" class="brand">
+        <div class="brand-badge">ZY</div>
+        <div class="brand-text">
+          <h1>Zykaa</h1>
+          <span>AVIT Campus Delivery</span>
+        </div>
+      </a>
+      <div class="nav-actions">
+        <button class="btn btn-outline" onclick="openTrackModal()">Track Order</button>
+        <button class="btn btn-primary" onclick="toggleCart(true)">
+          Cart (<span id="cartCount">0</span>)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="hero-inner">
+      <div class="hero-content">
+        <div class="pill" id="storeStatusPill">⚡ Delivering across AVIT Hostels</div>
+        <h2>Craving hot dhaba meals & late-night rolls at AVIT?</h2>
+        <p>Direct from local Paiyanur & OMR eateries to your hostel gate in 20–30 mins. Pay via UPI or Cash on Delivery.</p>
+        <div class="hero-meta">
+          <div class="meta-chip" id="deliveryFeeBanner">🛵 Delivery: ₹20</div>
+          <div class="meta-chip" id="minOrderBanner">📦 Min Order: ₹80</div>
+          <div class="meta-chip">⏱️ 20–30 Mins</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Storefront -->
+  <main class="container">
+    <!-- Search & Filters -->
+    <div class="controls-bar">
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="Search dishes, fried rice, shawarma, parotta..." oninput="renderMenu()" />
+      </div>
+      <div class="filter-chips" id="filterChips">
+        <button class="chip active" data-filter="ALL" onclick="setFilter('ALL', this)">All</button>
+        <button class="chip" data-filter="VEG" onclick="setFilter('VEG', this)">Pure Veg</button>
+        <button class="chip" data-filter="NONVEG" onclick="setFilter('NONVEG', this)">Non-Veg</button>
+      </div>
+    </div>
+
+    <!-- Restaurants -->
+    <div class="section-title">
+      <span>Partner Kitchens Near AVIT</span>
+      <button class="btn btn-sm btn-outline" id="clearRestBtn" style="display:none;" onclick="selectRestaurant(null)">Show All Kitchens</button>
+    </div>
+    <div class="restaurant-grid" id="restaurantGrid">
+      <p>Loading kitchens...</p>
+    </div>
+
+    <!-- Menu Items -->
+    <div class="section-title">
+      <span id="menuHeading">Popular on Campus</span>
+    </div>
+    <div class="food-grid" id="foodGrid">
+      <p>Loading menu...</p>
+    </div>
+  </main>
+
+  <!-- Slide-Over Cart & Checkout Drawer -->
+  <div class="overlay" id="cartOverlay" onclick="if(event.target===this) toggleCart(false)">
+    <div class="drawer">
+      <div class="drawer-header">
+        <h3>Your Zykaa Cart</h3>
+        <button class="btn btn-sm btn-outline" onclick="toggleCart(false)">✕</button>
+      </div>
+      <div class="drawer-body">
+        <div id="cartItemsContainer"></div>
+
+        <div id="checkoutSection" style="display:none;">
+          <div class="bill-box" id="billSummary"></div>
+
+          <h4 style="margin-bottom:10px;">Delivery Details (AVIT)</h4>
+          <form id="checkoutForm" onsubmit="placeOrder(event)">
+            <div class="form-group">
+              <label>Your Full Name *</label>
+              <input type="text" id="custName" required placeholder="e.g. Rahul K" />
+            </div>
+            <div class="form-group">
+              <label>WhatsApp Phone Number (10 digits) *</label>
+              <input type="tel" id="custPhone" required pattern="[0-9]{10}" placeholder="e.g. 9876543210" />
+            </div>
+            <div class="form-group">
+              <label>Hostel / Block Name *</label>
+              <select id="custHostel" required>
+                <option value="">Select Hostel / Location</option>
+                <option value="AVIT Boys Hostel">AVIT Boys Hostel</option>
+                <option value="AVIT Girls Hostel">AVIT Girls Hostel</option>
+                <option value="Main Gate / Campus Entrance">Main Gate / Campus Entrance</option>
+                <option value="Paiyanur PG / Outside Room">Paiyanur PG / Outside Room</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Room Number / Landmark *</label>
+              <input type="text" id="custRoom" required placeholder="e.g. Room 204, 2nd Floor" />
+            </div>
+            <div class="form-group">
+              <label>Cooking / Delivery Note (Optional)</label>
+              <input type="text" id="custNotes" placeholder="e.g. Extra spicy, call when at gate" />
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%; padding:14px;" id="placeOrderBtn">
+              Place Order (Pay UPI / Cash on Delivery)
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Order Confirmation Modal -->
+  <div class="modal-center" id="confirmModal">
+    <div class="modal-card" style="text-align:center;">
+      <div style="font-size:2.5rem; margin-bottom:8px;">🎉</div>
+      <h2 style="margin-bottom:6px;">Order Placed!</h2>
+      <p style="color:var(--muted); font-size:0.9rem; margin-bottom:14px;">Save your Order ID to track live status.</p>
+      <div style="background:var(--brand-soft); color:var(--brand); font-weight:800; font-size:1.3rem; padding:12px; border-radius:12px; margin-bottom:14px;" id="confirmedOrderCode">
+        CB-0000
+      </div>
+      <p style="font-size:0.85rem; color:var(--muted); margin-bottom:18px;">
+        Send your order directly on WhatsApp for instant rider dispatch!
+      </p>
+      <a id="whatsappShareBtn" href="#" target="_blank" class="btn btn-success" style="width:100%; text-decoration:none; margin-bottom:10px;">
+        📲 Confirm on WhatsApp Now
+      </a>
+      <button class="btn btn-outline" style="width:100%;" onclick="document.getElementById('confirmModal').classList.remove('open')">
+        Done
+      </button>
+    </div>
+  </div>
+
+  <!-- Track Order Modal -->
+  <div class="modal-center" id="trackModal" onclick="if(event.target===this) this.classList.remove('open')">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <h3>Track Your Order</h3>
+        <button class="btn btn-sm btn-outline" onclick="document.getElementById('trackModal').classList.remove('open')">✕</button>
+      </div>
+      <form onsubmit="trackCustomerOrder(event)">
+        <div class="form-group">
+          <label>Order ID</label>
+          <input type="text" id="trackCodeInput" required placeholder="e.g. CB-4821" />
+        </div>
+        <div class="form-group">
+          <label>Phone Number Used</label>
+          <input type="tel" id="trackPhoneInput" required placeholder="10-digit phone number" />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Check Live Status</button>
+      </form>
+      <div id="trackResult" style="margin-top:16px;"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
