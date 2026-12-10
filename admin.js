@@ -124,7 +124,7 @@ function renderOrdersTable() {
   tbody.innerHTML = adminOrders.map(o => {
     const itemsList = (o.items || []).map(i => `${i.name} ×${i.qty}`).join("<br>");
     const badgeClass = "status-" + o.status.split(" ")[0];
-    const waReply = encodeURIComponent(`Hi ${o.customer_name}, your Zykaa order ${o.order_code} (₹${o.total_amount}) is now *${o.status}*!`);
+    const waReply = encodeURIComponent(`Hi ${o.customer_name}, your Zaika order ${o.order_code} (₹${o.total_amount}) is now *${o.status}*!`);
     return `
       <tr>
         <td><strong>${o.order_code}</strong><br><small style="color:var(--muted);">${new Date(o.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</small></td>

@@ -1,6 +1,6 @@
-// Zykaa Configuration
+// Zaika Configuration
 // Safe to expose in frontend because Supabase RLS protects all tables & storage.
-const Zykaa_CONFIG = {
+const Zaika_CONFIG = {
   SUPABASE_URL: "https://tcanjloriaebmkpywkju.supabase.co",
   SUPABASE_ANON_KEY: "sb_publishable_EMIRHB0d0B4X8geS6bl25Q_2G3YzP6z",
   DEFAULT_WHATSAPP: "919702975311", // Your WhatsApp number (e.g., 919702975311)
@@ -9,6 +9,6 @@ const Zykaa_CONFIG = {
 
 // Initialize Supabase Client
 const supabaseClient = window.supabase.createClient(
-  Zykaa_CONFIG.SUPABASE_URL,
-  Zykaa_CONFIG.SUPABASE_ANON_KEY
+  Zaika_CONFIG.SUPABASE_URL,
+  Zaika_CONFIG.SUPABASE_ANON_KEY
 );

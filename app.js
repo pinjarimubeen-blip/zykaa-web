@@ -5,10 +5,10 @@ let settings = {
   latenight_delivery_fee: 30,
   is_latenight: false,
   min_order_amount: 80,
-  whatsapp_number: Zykaa_CONFIG.DEFAULT_WHATSAPP,
+  whatsapp_number: Zaika_CONFIG.DEFAULT_WHATSAPP,
   store_open: true
 };
-let cart = JSON.parse(localStorage.getItem("Zykaa_cart") || "[]");
+let cart = JSON.parse(localStorage.getItem("Zaika_cart") || "[]");
 let selectedRestaurantId = null;
 let currentFilter = "ALL";
 
@@ -191,7 +191,7 @@ function changeQty(itemId, delta) {
 }
 
 function saveCart() {
-  localStorage.setItem("Zykaa_cart", JSON.stringify(cart));
+  localStorage.setItem("Zaika_cart", JSON.stringify(cart));
   renderMenu();
   updateCartUI();
 }
@@ -244,7 +244,7 @@ function updateCartUI() {
 async function placeOrder(e) {
   e.preventDefault();
   if (!settings.store_open) {
-    showToast("Zykaa is currently closed.");
+    showToast("Zaika is currently closed.");
     return;
   }
   const subtotal = cart.reduce((sum, i) => sum + i.price * i.qty, 0);
@@ -257,8 +257,8 @@ async function placeOrder(e) {
   btn.disabled = true;
   btn.textContent = "Placing Order...";
 
-  const orderCode = "CB-" + Math.floor(1000 + Math.random() * 9000);
-  const payload = {
+  const orderCode = "ZK-" + Math.floor(1000 + Math.random() * 9000);
+  const payload = { 
     order_code: orderCode,
     customer_name: document.getElementById("custName").value.trim(),
     customer_phone: document.getElementById("custPhone").value.trim(),
@@ -282,17 +282,17 @@ async function placeOrder(e) {
   }
 
   // Save last order locally for convenience
-  localStorage.setItem("Zykaa_last_order", JSON.stringify({ code: orderCode, phone: payload.customer_phone }));
+  localStorage.setItem("Zaika_last_order", JSON.stringify({ code: orderCode, phone: payload.customer_phone }));
 
   const itemLines = cart.map(i => `• ${i.name} x${i.qty} (₹${i.price * i.qty})`).join("\n");
   const waText = encodeURIComponent(
-    `*New Zykaa Order: ${orderCode}*\n` +
+    `*New Zaika Order: ${orderCode}*\n` +
     `Name: ${payload.customer_name}\n` +
     `Hostel: ${payload.hostel_name}, ${payload.room_number}\n` +
     `Items:\n${itemLines}\n` +
     `*Total: ₹${payload.total_amount}* (incl. ₹${payload.delivery_fee} delivery)`
   );
-  const waPhone = (settings.whatsapp_number || Zykaa_CONFIG.DEFAULT_WHATSAPP).replace(/\D/g, "");
+  const waPhone = (settings.whatsapp_number || Zaika_CONFIG.DEFAULT_WHATSAPP).replace(/\D/g, "");
   document.getElementById("whatsappShareBtn").href = `https://wa.me/${waPhone}?text=${waText}`;
   document.getElementById("confirmedOrderCode").textContent = orderCode;
 
@@ -303,7 +303,7 @@ async function placeOrder(e) {
 }
 
 function openTrackModal() {
-  const saved = JSON.parse(localStorage.getItem("Zykaa_last_order") || "null");
+  const saved = JSON.parse(localStorage.getItem("Zaika_last_order") || "null");
   if (saved) {
     document.getElementById("trackCodeInput").value = saved.code;
     document.getElementById("trackPhoneInput").value = saved.phone;
